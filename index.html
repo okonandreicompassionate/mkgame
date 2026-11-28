@@ -1461,6 +1461,23 @@
         touch-action: pan-y;
         overscroll-behavior: contain;
       }
+      #menu-back {
+        position: fixed;
+        top: calc(env(safe-area-inset-top, 0px) + 12px);
+        left: 16px;
+        z-index: 21;
+        min-height: 40px;
+        margin: 0;
+        padding: 0 14px;
+        border: 1px solid rgba(233, 225, 209, .35);
+        background: rgba(10, 9, 11, .92);
+        color: var(--bone-hi);
+        font-family: var(--mono);
+        font-size: 11px;
+        letter-spacing: .12em;
+        cursor: pointer;
+      }
+      #menu-back[hidden] { display: none; }
       #menu > * { flex-shrink: 0; }
       #menu > :first-child { margin-top: auto; }
       #menu > :last-child { margin-bottom: auto; }
@@ -1493,6 +1510,10 @@
         text-align: left;
         clip-path: var(--cut);
         transition: transform .15s, background .15s, border-color .15s;
+      }
+      .fighter-card {
+        content-visibility: auto;
+        contain-intrinsic-size: auto 360px;
       }
       .card b {
         display: block;
@@ -1781,6 +1802,7 @@
       <p id="home-error" role="status"></p>
     </div>
     <div id="menu">
+      <button id="menu-back" type="button" aria-label="Go back">← BACK</button>
       <h2 id="mt"></h2>
       <div id="mc"></div>
       <p id="room-badge"></p>
@@ -6890,6 +6912,20 @@ float lum=dot(c1,vec3(.299,.587,.114));c1=mix(vec3(lum),c1,satA)*briA;diffuseCol
                   connectedControllerCount() < networkControllerLimit))) ||
             (networkRole === "guest" && mStep !== 1),
           it = stageStep ? STG : ROS.map((r) => [r.name, r.info]);
+        const back = $("menu-back");
+        back.hidden =
+          networkRole === "guest" ||
+          (networkRole === "host" && (mStep === 0 || onlineStage !== null));
+        back.textContent = stageStep
+          ? (localTwoPlayer ||
+              (networkRole === "host" && networkMode !== "phone-bot")
+              ? "← PLAYER 2"
+              : "← FIGHTERS")
+          : networkRole === "host" && mStep === 1
+            ? "← PLAYER 1"
+            : localTwoPlayer && mStep === 1
+              ? "← PLAYER 1"
+              : "← BACK TO HOME";
         $("menu").style.display = "flex";
         $("mt").textContent = waiting
           ? networkRole === "guest"
@@ -6924,7 +6960,7 @@ float lum=dot(c1,vec3(.299,.587,.114));c1=mix(vec3(lum),c1,satA)*briA;diffuseCol
             : ROS
                 .map((x, i) => {
                   const cls = x.id;
-                  return `<div class="card${i === mIdx ? " sel" : ""}" data-i="${i}">
+                  return `<div class="card fighter-card${i === mIdx ? " sel" : ""}" data-i="${i}">
         <button class="hero-info-button" type="button" data-hero="${i}" aria-label="Show ${x.name} powers and controls">?</button>
         ${PORT[i] ? '<img class="portrait" alt="" src="' + PORT[i] + '">' : ""}<div class="fighter-preview ${cls}" style="${PORT[i] ? "display:none" : ""}">
           <i class="preview-cape"></i><i class="preview-arm-l"></i><i class="preview-arm-r"></i>
@@ -7005,36 +7041,38 @@ float lum=dot(c1,vec3(.299,.587,.114));c1=mix(vec3(lum),c1,satA)*briA;diffuseCol
             connected: connectedControllerCount(),
           });
         }
-        [...$("mc").children].forEach((c) => {
-          c.onclick = () => {
-            const index = Number(c.dataset.i);
-            if (networkRole === "host") {
-              if (
-                networkMode !== "laptop-duo" ||
-                (mStep !== 0 && !stageStep)
-              ) return;
-              mIdx = index;
-              audioInit();
-              menuOk();
-            } else if (networkRole === "guest") {
-              if (mStep !== 1) return;
-              netSend({ type: "menuInput", action: "select", index });
-            } else {
-              mIdx = index;
-              audioInit();
-              menuOk();
-            }
-          };
-          const help = c.querySelector(".hero-info-button");
-          if (help)
-            help.addEventListener("click", (event) => {
-              event.stopPropagation();
-              openHeroHelp(ROS[Number(help.dataset.hero)]);
-            });
-        });
         const sl = $("mc").querySelector(".sel");
         if (sl && sl.scrollIntoView) sl.scrollIntoView({ block: "nearest" });
       }
+      $("mc").addEventListener("click", (event) => {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+        const help = target.closest(".hero-info-button");
+        if (help) {
+          event.stopPropagation();
+          openHeroHelp(ROS[Number(help.dataset.hero)]);
+          return;
+        }
+        const card = target.closest(".card");
+        if (!card || !$("mc").contains(card)) return;
+        const index = Number(card.dataset.i);
+        if (networkRole === "host") {
+          if (
+            networkMode !== "laptop-duo" ||
+            (mStep !== 0 && !isStageSelectionStep())
+          ) return;
+          mIdx = index;
+          audioInit();
+          menuOk();
+        } else if (networkRole === "guest") {
+          if (mStep !== 1) return;
+          netSend({ type: "menuInput", action: "select", index });
+        } else {
+          mIdx = index;
+          audioInit();
+          menuOk();
+        }
+      });
       function openHeroHelp(hero) {
         $("hero-help-title").textContent = hero.name;
         $("hero-help-summary").textContent = hero.info;
@@ -7105,10 +7143,60 @@ float lum=dot(c1,vec3(.299,.587,.114));c1=mix(vec3(lum),c1,satA)*briA;diffuseCol
       function menuMove(d) {
         if (networkRole === "host" && onlineStage !== null) return;
         const n = isStageSelectionStep() ? STG.length : ROS.length;
+        const previous = mIdx;
         mIdx = (mIdx + d + n) % n;
-        drawMenu();
+        if (networkRole === "host") {
+          drawMenu();
+        } else {
+          const cards = $("mc").children,
+            selected = cards[mIdx];
+          if (cards.length !== n || !selected) {
+            drawMenu();
+          } else {
+            cards[previous].classList.remove("sel");
+            selected.classList.add("sel");
+            selected.scrollIntoView({ block: "nearest" });
+          }
+        }
         sfx("select");
       }
+      function menuBack() {
+        if (networkRole === "guest") return;
+        if (networkRole === "host") {
+          if (onlineStage !== null || mStep === 0) return;
+          if (networkMode === "phone-bot") {
+            mStep = 0;
+            mIdx = pick;
+            onlineHostCharacter = null;
+            onlineGuestCharacter = null;
+          } else if (mStep === 2) {
+            mStep = 1;
+            mIdx = opp;
+            onlineGuestCharacter = null;
+          } else {
+            mStep = 0;
+            mIdx = pick;
+            onlineHostCharacter = null;
+            onlineGuestCharacter = null;
+          }
+          drawMenu();
+          return;
+        }
+        if (localTwoPlayer && mStep === 1) {
+          mStep = 0;
+          mIdx = pick;
+          drawMenu();
+          return;
+        }
+        if (isStageSelectionStep()) {
+          mStep = localTwoPlayer ? 1 : 0;
+          mIdx = localTwoPlayer ? opp : pick;
+          drawMenu();
+          return;
+        }
+        showHome();
+      }
+      $("menu-back").addEventListener("click", menuBack);
       function menuOk() {
         if (networkRole === "host") {
           if (networkMode === "phone-bot") {
