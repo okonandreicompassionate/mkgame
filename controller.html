@@ -6,15 +6,18 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
     />
-    <meta name="theme-color" content="#080a12" />
-    <title>Phone Controller · Fallen Angels</title>
+    <meta name="theme-color" content="#0a090b" />
+    <title>FALLEN Controller</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;800;900&family=Cormorant+Garamond:ital,wght@1,500;1,600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
     <style>
       :root {
         color-scheme: dark;
         font-family:
           Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
           "Segoe UI", sans-serif;
-        background: #080a12;
+        background: #0a090b;
         color: #f5f3ed;
         font-synthesis: none;
         text-rendering: optimizeLegibility;
@@ -42,7 +45,7 @@
         background:
           radial-gradient(ellipse at 50% -12%, rgba(52, 70, 116, 0.4), transparent 58%),
           radial-gradient(ellipse at 0% 100%, rgba(104, 49, 26, 0.16), transparent 42%),
-          #080a12;
+          #0a090b;
       }
       button,
       input {
@@ -580,15 +583,150 @@
           border-radius: 18px;
         }
       }
+
+      /* ===== FALLEN reskin (overrides above) ===== */
+      :root {
+        --void: #0a090b; --ash: #171219; --bone: #e9e1d1; --bone-hi: #f6eed8;
+        --mute: #8b8393; --gold: #d6a94a; --gold-hi: #f3d58b; --gold-lo: #b88a2e;
+        --blood: #d8505a; --veil: #8f7bd1; --blue: #d6a94a;
+        --display: "Big Shoulders Display", "Arial Narrow", Impact, sans-serif;
+        --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+        --serif: "Cormorant Garamond", Georgia, serif;
+        --cut: polygon(0 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%);
+        font-family: var(--display);
+        background: var(--void);
+        color: var(--bone);
+      }
+      body {
+        background:
+          radial-gradient(ellipse at 50% 0%, rgba(214, 169, 74, .13), transparent 55%),
+          radial-gradient(ellipse at 50% 38%, #2a1519 0%, #140d11 46%, #0a090b 85%);
+      }
+      button, input { font-family: var(--display); }
+      .join-card {
+        border: 0; border-top: 2px solid var(--gold); border-radius: 0;
+        background: rgba(10, 9, 11, .82); box-shadow: none;
+        clip-path: var(--cut);
+      }
+      .brand-mark {
+        width: 46px; height: 46px; margin-bottom: 22px;
+        border: 2px solid var(--gold); border-radius: 0; background: var(--ash);
+        transform: rotate(45deg) scale(.8); box-shadow: 0 0 28px rgba(214, 169, 74, .3);
+        font-size: 0; color: transparent;
+      }
+      .brand-mark::after { content: ""; width: 12px; height: 12px; background: var(--gold); display: block; }
+      h1 {
+        font-size: clamp(34px, 10vw, 52px); font-weight: 900; line-height: 1;
+        letter-spacing: .08em; color: var(--bone-hi);
+      }
+      .intro {
+        font-family: var(--serif); font-style: italic; font-weight: 600;
+        font-size: 19px; line-height: 1.35; color: #cfc6ba;
+      }
+      label {
+        font-family: var(--mono); font-size: 10px; font-weight: 500;
+        letter-spacing: .3em; color: var(--gold);
+      }
+      #room-code {
+        height: 64px; border: 1px solid rgba(233, 225, 209, .28); border-radius: 0;
+        background: var(--void); color: var(--gold-hi);
+        font-size: 34px; font-weight: 900; letter-spacing: .34em;
+      }
+      #room-code:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(214, 169, 74, .18); }
+      .primary, .secondary { border-radius: 0; letter-spacing: .14em; text-transform: uppercase; }
+      .primary {
+        border: 0; min-height: 58px;
+        background: linear-gradient(180deg, var(--gold-hi), var(--gold-lo));
+        color: #14101a; box-shadow: none;
+        font-size: 26px; font-weight: 900;
+        clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+      }
+      .secondary {
+        border: 1px solid rgba(233, 225, 209, .3); background: transparent;
+        color: #b7aebe; font-size: 16px; font-weight: 700;
+      }
+      #join-status { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; }
+      #join-status.error { color: var(--blood); }
+
+      .player-badge {
+        position: relative; z-index: 0; border: 0; border-radius: 0; background: transparent;
+        color: var(--gold-hi); font-size: 22px; font-weight: 900;
+      }
+      .player-badge::before {
+        content: ""; position: absolute; inset: 15%; z-index: -1;
+        transform: rotate(45deg); border: 2px solid var(--gold); background: var(--ash);
+      }
+      .player-name { font-size: 24px; font-weight: 900; letter-spacing: .1em; line-height: 1; }
+      .connection { font-family: var(--mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--mute); }
+      .connection::before { border-radius: 0; transform: rotate(45deg) scale(.8); background: var(--gold-lo); }
+      .connection.online::before { background: var(--gold-hi); box-shadow: 0 0 10px rgba(243, 213, 139, .7); }
+      .connection.error::before { background: var(--blood); }
+      .connection.slow::before { background: var(--blood); }
+      .room-label { font-family: var(--mono); font-size: 10px; font-weight: 500; letter-spacing: .24em; color: var(--mute); }
+      .topbar .secondary { min-height: 38px; font-size: 14px; }
+      .combo-toggle { border-color: rgba(214, 169, 74, .55); color: var(--gold-hi); font-size: 14px; }
+
+      .selection-card {
+        border: 0; border-top: 2px solid var(--gold); border-radius: 0;
+        background: rgba(10, 9, 11, .82); box-shadow: none; clip-path: var(--cut);
+      }
+      .selection-step { font-family: var(--mono); font-size: 10px; font-weight: 500; letter-spacing: .3em; color: var(--gold); }
+      .selection-card h1 { font-size: clamp(38px, 11vw, 64px); }
+      .selection-description {
+        font-family: var(--serif); font-style: italic; font-weight: 600;
+        font-size: 18px; color: #cfc6ba;
+      }
+      .selection-actions button { font-size: 16px; }
+      .selection-actions .lobby-confirm { font-size: 22px; letter-spacing: .1em; }
+      .selection-hint { font-family: var(--mono); font-size: 10px; letter-spacing: .1em; color: var(--mute); }
+
+      .pad-button {
+        border: 0; border-radius: 0; background: transparent; box-shadow: none;
+        position: relative; z-index: 0;
+      }
+      .pad-button::before {
+        content: ""; position: absolute; inset: 9%;
+        transform: rotate(45deg);
+        border: 2px solid var(--gold); background: rgba(23, 18, 25, .85);
+        z-index: -1; transition: background .08s, box-shadow .08s;
+      }
+      .pad-button.move::before { border-color: rgba(233, 225, 209, .45); }
+      .pad-button.special::before { border-color: var(--blood); }
+      .pad-button.utility::before { border-color: var(--veil); }
+      .pad-button.move, .pad-button.attack, .pad-button.special, .pad-button.utility { background: transparent; border: 0; border-radius: 0; }
+      .pad-button .icon { font-family: var(--display); font-size: clamp(22px, 6vw, 30px); font-weight: 900; color: var(--bone-hi); }
+      .pad-button .caption { font-family: var(--mono); font-size: 8px; font-weight: 500; letter-spacing: .14em; color: var(--mute); }
+      .pad-button:active, .pad-button.pressed { transform: scale(.94); background: transparent; box-shadow: none; border: 0; }
+      .pad-button:active::before, .pad-button.pressed::before { background: rgba(214, 169, 74, .5); box-shadow: 0 0 22px rgba(214, 169, 74, .6); }
+      .hint { font-family: var(--mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: #6f6877; }
+      .hint strong { color: var(--gold); font-weight: 500; }
+
+      .combo-backdrop { background: rgba(10, 9, 11, .92); backdrop-filter: none; }
+      .combo-card {
+        border: 0; border-top: 2px solid var(--gold); border-radius: 0;
+        background: #120d11; box-shadow: none; clip-path: var(--cut);
+      }
+      .combo-heading h2 { font-size: 34px; font-weight: 900; letter-spacing: .1em; color: var(--bone-hi); }
+      .combo-heading p, .combo-entry p { font-family: var(--mono); font-size: 10px; letter-spacing: .06em; color: var(--mute); }
+      .combo-entry { border: 0; border-left: 3px solid var(--gold); border-radius: 0; background: rgba(233, 225, 209, .05); }
+      .combo-entry h3 { font-size: 22px; font-weight: 800; letter-spacing: .08em; color: var(--bone-hi); }
+      .combo-step {
+        border: 1px solid rgba(214, 169, 74, .5); border-radius: 0; background: transparent;
+        color: var(--gold-hi); font-family: var(--mono); font-weight: 500; font-size: 10px;
+      }
+      .combo-arrow { color: var(--mute); }
+      .combo-note { font-family: var(--mono); font-size: 10px; letter-spacing: .04em; color: var(--mute); }
+      @media (orientation: portrait) { .pad-button { border-radius: 0; } }
+      @media (prefers-reduced-motion: reduce) { * { transition-duration: 0s !important; } }
     </style>
   </head>
   <body>
     <main id="join-screen" class="screen active">
       <section class="join-card">
         <div class="brand-mark" aria-hidden="true">H</div>
-        <h1>PHONE CONTROLLER</h1>
-        <p class="intro">Join the game on your laptop. Keep this page open to play.</p>
-        <label for="room-code">6-LETTER ROOM CODE</label>
+        <h1>FALLEN</h1>
+        <p class="intro">Enter the room code from your laptop. Keep this page open to fight.</p>
+        <label for="room-code">ROOM CODE</label>
         <input
           id="room-code"
           autocomplete="one-time-code"
@@ -597,7 +735,7 @@
           placeholder="ABC123"
           aria-label="Six letter room code"
         />
-        <button id="join-button" class="primary" type="button">JOIN GAME</button>
+        <button id="join-button" class="primary" type="button">ENTER THE WAR</button>
         <p id="join-status" role="status" aria-live="polite"></p>
       </section>
     </main>
@@ -648,17 +786,17 @@
         <div class="move-controls">
           <button class="pad-button move" data-key="w" aria-label="Jump" type="button"><span class="icon">▲</span><span class="caption">JUMP</span></button>
           <button class="pad-button move" data-key="a" aria-label="Move left" type="button"><span class="icon">◀</span><span class="caption">LEFT</span></button>
-          <button class="pad-button move" data-key="l" aria-label="Block or move down while flying" type="button"><span class="icon">⬟</span><span class="caption">BLOCK</span></button>
+          <button class="pad-button move" data-key="l" aria-label="Block or move down while flying" type="button"><span class="icon">BK</span><span class="caption">BLOCK</span></button>
           <button class="pad-button move" data-key="d" aria-label="Move right" type="button"><span class="icon">▶</span><span class="caption">RIGHT</span></button>
         </div>
         <div class="actions">
-          <button class="pad-button attack" data-key="j" aria-label="Punch" type="button"><span class="icon">👊</span><span class="caption">PUNCH</span></button>
-          <button class="pad-button attack" data-key="k" aria-label="Kick" type="button"><span class="icon">🦵</span><span class="caption">KICK</span></button>
-          <button class="pad-button utility" data-key="u" aria-label="Hero power" type="button"><span class="icon">✦</span><span class="caption">POWER</span></button>
-          <button class="pad-button special" data-key="e" aria-label="Special attack" type="button"><span class="icon">✧</span><span class="caption">SPECIAL</span></button>
-          <button class="pad-button utility" data-key="o" aria-label="Uppercut" type="button"><span class="icon">⤴</span><span class="caption">UPPERCUT</span></button>
-          <button class="pad-button utility" data-key="r" aria-label="Speed burst" type="button"><span class="icon">⚡</span><span class="caption">BURST</span></button>
-          <button class="pad-button utility" data-key="i" aria-label="Flight or mobility" type="button"><span class="icon">↟</span><span class="caption">MOBILITY</span></button>
+          <button class="pad-button attack" data-key="j" aria-label="Punch" type="button"><span class="icon">PN</span><span class="caption">PUNCH</span></button>
+          <button class="pad-button attack" data-key="k" aria-label="Kick" type="button"><span class="icon">KK</span><span class="caption">KICK</span></button>
+          <button class="pad-button utility" data-key="u" aria-label="Hero power" type="button"><span class="icon">PW</span><span class="caption">POWER</span></button>
+          <button class="pad-button special" data-key="e" aria-label="Special attack" type="button"><span class="icon">SP</span><span class="caption">SPECIAL</span></button>
+          <button class="pad-button utility" data-key="o" aria-label="Uppercut" type="button"><span class="icon">UP</span><span class="caption">UPPERCUT</span></button>
+          <button class="pad-button utility" data-key="r" aria-label="Speed burst" type="button"><span class="icon">BR</span><span class="caption">BURST</span></button>
+          <button class="pad-button utility" data-key="i" aria-label="Flight or mobility" type="button"><span class="icon">FL</span><span class="caption">MOBILITY</span></button>
         </div>
       </section>
       <div class="hint" id="control-hint"><strong>Hold</strong> movement and block · <strong>Tap</strong> attacks · You can press multiple buttons</div>
