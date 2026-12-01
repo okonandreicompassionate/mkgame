@@ -5,7 +5,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
 const crypto = require('node:crypto');
+const { promisify } = require('node:util');
 const { WebSocketServer, WebSocket } = require('ws');
+const brotliCompress = promisify(zlib.brotliCompress);
+const gzip = promisify(zlib.gzip);
 
 // ---------------------------------------------------------------------------
 // Config
@@ -26,6 +29,9 @@ const allowedFiles = new Set([
   'RGBELoader.js',
   'homelander.glb',
   'homelander-optimized.glb',
+  'ironman_mark7.glb',
+  'doom.glb',
+  'superman.glb',
   'omniman.glb',
   'pedestrian_overpass_1k.hdr',
   'royal_esplanade_1k.hdr',
@@ -37,7 +43,8 @@ const contentTypes = {
   '.glb': 'model/gltf-binary',
   '.hdr': 'application/octet-stream'
 };
-const compressibleTypes = new Set(['.html']);
+// Text assets worth compressing on the wire. GLB/HDR are already binary-compressed.
+const compressibleTypes = new Set(['.html', '.js']);
 
 const rooms = new Map();
 const codeChars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -68,10 +75,12 @@ async function loadFile(filename) {
       gzip: null
     };
     if (compressibleTypes.has(ext)) {
-      entry.br = zlib.brotliCompressSync(buffer, {
-        params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9 }
-      });
-      entry.gzip = zlib.gzipSync(buffer, { level: 9 });
+      [entry.br, entry.gzip] = await Promise.all([
+        brotliCompress(buffer, {
+          params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 4 }
+        }),
+        gzip(buffer, { level: 6 })
+      ]);
     }
     fileCache.set(filename, entry);
     return entry;
@@ -285,6 +294,10 @@ function routeMessage(socket, message) {
 
   if (isHost && type === 'snapshot') {
     const snapshot = message.snapshot;
+    const encodedSnapshot =
+      snapshot && typeof snapshot === 'object' && !Array.isArray(snapshot)
+        ? JSON.stringify(snapshot)
+        : '';
     if (
       room.mode !== 'laptop-duo' ||
       !room.guest ||
@@ -295,10 +308,10 @@ function routeMessage(socket, message) {
       !Number.isInteger(snapshot.frame) ||
       !Array.isArray(snapshot.fighters) ||
       snapshot.fighters.length !== 2 ||
-      Buffer.byteLength(JSON.stringify(snapshot)) > 12000 ||
+      Buffer.byteLength(encodedSnapshot) > 12000 ||
       room.guest.bufferedAmount > 8192
     ) return;
-    return send(room.guest, { type: 'snapshot', snapshot });
+    return send(room.guest, `{"type":"snapshot","snapshot":${encodedSnapshot}}`);
   }
 
   if (isHost && (type === 'matchStart' || type === 'lobbyReset')) {
@@ -318,7 +331,40 @@ function routeMessage(socket, message) {
 // ---------------------------------------------------------------------------
 // HTTP
 // ---------------------------------------------------------------------------
-const baseHeaders = { 'x-content-type-options': 'nosniff' };
+const baseHeaders = {
+  'x-content-type-options': 'nosniff',
+  'x-frame-options': 'DENY',
+  'referrer-policy': 'strict-origin-when-cross-origin',
+  'cross-origin-resource-policy': 'same-origin',
+  'permissions-policy': 'camera=(), microphone=(), geolocation=()',
+  'content-security-policy': "base-uri 'self'; object-src 'none'; frame-ancestors 'none'"
+};
+
+function isAllowedOrigin(request) {
+  const origin = request.headers.origin;
+  if (typeof origin !== 'string') return false;
+
+  let parsedOrigin;
+  try {
+    parsedOrigin = new URL(origin);
+  } catch {
+    return false;
+  }
+
+  if (ALLOWED_ORIGINS.length) return ALLOWED_ORIGINS.includes(parsedOrigin.origin);
+
+  const forwardedProto = request.headers['x-forwarded-proto'];
+  const protocol = typeof forwardedProto === 'string'
+    ? forwardedProto.split(',')[0].trim()
+    : request.socket.encrypted ? 'https' : 'http';
+  if (!['http', 'https'].includes(protocol) || !request.headers.host) return false;
+
+  try {
+    return parsedOrigin.origin === new URL(`${protocol}://${request.headers.host}`).origin;
+  } catch {
+    return false;
+  }
+}
 
 const server = http.createServer(async (request, response) => {
   let pathname;
@@ -345,12 +391,19 @@ const server = http.createServer(async (request, response) => {
   try {
     const entry = await loadFile(filename);
     const ext = path.extname(filename);
+    const isPage = ext === '.html';
     const headers = {
       ...baseHeaders,
       'content-type': contentTypes[ext] || 'application/octet-stream',
-      'cache-control': filename === 'index.html' ? 'no-cache' : 'public, max-age=3600',
+      // Pages revalidate every load (304 via ETag); static assets can be cached hard.
+      'cache-control': isPage ? 'no-cache' : 'public, max-age=3600',
       etag: entry.etag
     };
+    const forwardedProto = request.headers['x-forwarded-proto'];
+    const isHttps =
+      request.socket.encrypted ||
+      (typeof forwardedProto === 'string' && forwardedProto.split(',')[0].trim() === 'https');
+    if (isHttps) headers['strict-transport-security'] = 'max-age=31536000; includeSubDomains';
 
     if (request.headers['if-none-match'] === entry.etag) {
       response.writeHead(304, headers).end();
@@ -401,7 +454,7 @@ server.on('upgrade', (request, socket, head) => {
     socket.destroy();
     return;
   }
-  if (ALLOWED_ORIGINS.length && !ALLOWED_ORIGINS.includes(request.headers.origin)) {
+  if (!isAllowedOrigin(request)) {
     socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
     socket.destroy();
     return;
@@ -467,8 +520,6 @@ const heartbeat = setInterval(() => {
 // ---------------------------------------------------------------------------
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`Game server listening on port ${PORT}`);
-  // Warm the cache so the first player doesn't pay for disk reads + compression.
-  for (const file of allowedFiles) loadFile(file).catch(() => {});
 });
 
 function shutdown() {

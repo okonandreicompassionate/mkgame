@@ -46,6 +46,10 @@ Render. Both players must use the deployed HTTPS address. Internet delay
 depends on the route between both laptops and the server; same-Wi-Fi play
 usually has lower latency.
 
+WebSocket connections are same-origin by default. If the game page is served
+from a separate trusted origin, set `ALLOWED_ORIGINS` to a comma-separated
+list of those page origins.
+
 ## Play against the computer with one phone
 
 1. On the laptop, choose **PHONE VS COMPUTER** and keep the game page open.
@@ -80,6 +84,12 @@ effects.
 
 The separate `/controller` page is intentionally lightweight and does not load
 the 3D game.
+
+The game pages load the optimized Homelander GLB as a separate asset rather
+than embedding the full model in the HTML, keeping initial page downloads small.
+
+The roster contains Homelander, Superman, and Omni-Man. Superman uses
+`superman.glb`; Omni-Man uses the rigged `omniman.glb` asset and supports flight.
 
 ## Assets and licences
 

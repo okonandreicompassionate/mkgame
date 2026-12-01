@@ -11,7 +11,7 @@
 			this.pluginCallbacks = [];
 			this.register( function ( parser ) {
 
-				return new GLTFMaterialsClearcoatExtension( parser );
+				return new GLTFMaterialsClearcoatExtension( p	arser );
 
 			} );
 			this.register( function ( parser ) {
