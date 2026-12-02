@@ -2353,6 +2353,7 @@
       airPh: 0,
       lastAtk: null,
       fly: 0,
+      flyForward: false,
       init: false,
     };
     // finger bone objects
@@ -2384,6 +2385,9 @@
       const air = f.y > 0.02 && !f.fly;
       const spdFwd = f.vx * f.face; // signed along facing
       const sp = Math.abs(f.vx);
+      if (!f.fly) ctl.flyForward = false;
+      else if (ctl.flyForward ? spdFwd < 0.025 : spdFwd > 0.045)
+        ctl.flyForward = !ctl.flyForward;
       let want = "idle";
       if (win) want = "victory";
       else if (f.hp <= 0 || f.down) want = "down";
@@ -2391,12 +2395,12 @@
       else if (f.hit > 0) want = "hit";
       else if (f.atk) want = "atk";
       else if (f.block) want = "block";
-      else if (f.fly) want = "fly";
+      else if (f.fly) want = ctl.flyForward ? "fly" : "hover";
       else if (f.sq > 0) want = "crouch";
       else if (air) want = "air";
       else if (sp > 0.012) want = spdFwd >= 0 ? "walk" : "back";
       // blend lengths: snappy into hits, soft elsewhere
-      const BL = { hit: 2, down: 3, atk: 3, getup: 4, block: 5, victory: 10, fly: 8, air: 4, crouch: 3 };
+      const BL = { hit: 2, down: 3, atk: 3, getup: 4, block: 5, victory: 10, fly: 14, hover: 12, air: 4, crouch: 3 };
       if (want !== ctl.state) {
         let d = BL[want] !== undefined ? BL[want] : 7;
         if (ctl.state === "hit" && want === "atk") d = 3;
@@ -2435,16 +2439,17 @@
       const P = ctl.tgt;
       const S = ctl.state;
       let curl = 0.5;
-      if (S === "idle" || S === "walk" || S === "back") {
+      if (S === "idle" || S === "hover" || S === "walk" || S === "back") {
         // locomotion blend tree: idle <-> walk/back/run driven by speed; stride phase follows ground speed
         const cycD = 1.95; // world units per walk cycle at 1.0x
-        const run = sp > 0.12;
+        const run = S !== "hover" && sp > 0.12;
         const clipM = rig.clips[S === "back" ? "back" : run ? "run" : "walk"];
-        const rate = S === "idle" ? 0 : Math.min(run ? 1.7 : S === "back" ? 1.7 : 2.3, (sp * 60) / (run ? 3.3 : cycD));
-        ctl.phase += rate * (30 / 60) * dt * (S === "idle" ? 0 : 1);
+        const stationary = S === "idle" || S === "hover";
+        const rate = stationary ? 0 : Math.min(run ? 1.7 : S === "back" ? 1.7 : 2.3, (sp * 60) / (run ? 3.3 : cycD));
+        ctl.phase += rate * (30 / 60) * dt * (stationary ? 0 : 1);
         const idl = sampleInto(ctl.tmp.q, rig.clips.idle, (ctl.idleT = (ctl.idleT || 0) + 0.5 * dt), true, NM);
         ctl.tmp.h = idl;
-        if (S === "idle") copyPose(P, ctl.tmp);
+        if (stationary) copyPose(P, ctl.tmp);
         else {
           const wk = sampleInto(ctl.tmp2.q, clipM, ctl.phase, true, NM);
           ctl.tmp2.h = wk;
@@ -10183,26 +10188,25 @@ float lum=dot(c1,vec3(.299,.587,.114));c1=mix(vec3(lum),c1,satA)*briA;diffuseCol
           t.lxF = 0.15;
         }
         if (fl) {
-          // lift-off: upright, one fist raised while rising, relaxed hover, slight tilt only when moving
+          // Hover upright; ease into a streamlined pose only with forward flight.
           const vf = f.vx * f.face,
-            rise = Math.max(0, Math.min(1, f.vy * 22)),
-            ff = Math.max(0, Math.min(1, vf * 12)),
-            rf = Math.max(rise, ff);
-          t.aN = lerp(lerp(0.2, 3.05, rise), 2.5, ff);
-          t.eN = lerp(lerp(0.5, 0.08, rise), 0.1, ff);
-          t.axN = lerp(0.3, 0.05, rf);
-          t.aF = lerp(lerp(0.15, 0.1, rise), -0.35, ff);
-          t.eF = lerp(0.5, 0.3, rf);
-          t.axF = lerp(0.3, 0.25, rise);
+            forward = clamp((vf - 0.035) / 0.075, 0, 1),
+            ff = forward * forward * (3 - 2 * forward);
+          t.aN = lerp(0.2, 2.5, ff);
+          t.eN = lerp(0.5, 0.1, ff);
+          t.axN = lerp(0.3, 0.05, ff);
+          t.aF = lerp(0.15, -0.35, ff);
+          t.eF = lerp(0.5, 0.3, ff);
+          t.axF = lerp(0.3, 0.25, ff);
           t.lN = lerp(0.04 + Math.sin(frame * 0.07) * 0.05, -0.25, ff);
           t.kN = -0.05;
           t.lF = lerp(-0.06 + Math.sin(frame * 0.07 + 1) * 0.05, -0.35, ff);
           t.kF = -0.08;
           t.lxN = 0.02;
           t.lxF = 0.02;
-          t.lean = 0.1 * rise - 0.1 * ff;
+          t.lean = -0.1 * ff;
           t.hy = 0;
-          t.head = 0.15 * rise - 0.05 * ff;
+          t.head = -0.05 * ff;
           t.tw = 0;
           t.hipTw = 0;
           t.side = 0;
@@ -14558,9 +14562,8 @@ float lum=dot(c1,vec3(.299,.587,.114));c1=mix(vec3(lum),c1,satA)*briA;diffuseCol
             m.root.rotation.x = 0;
             let tl = 0;
             if (fl) {
-              tl = cl(vf * 9 - f.vy * 12, -0.3, 1.5);
-              if (Math.abs(f.vx) < 0.012 && Math.abs(f.vy) < 0.01)
-                tl = 0.05 + Math.sin(frame * 0.05) * 0.03;
+              const forward = cl((vf - 0.035) / 0.075, 0, 1);
+              tl = 1.35 * forward * forward * (3 - 2 * forward);
             }
             s.lean += (tl - s.lean) * 0.1;
             const q = cl(s.lean / 1.1, 0, 1);
