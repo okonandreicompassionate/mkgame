@@ -1378,6 +1378,33 @@
       }
       #home button { width: min(420px, 90vw); text-align: left; border-left: 3px solid transparent; }
       #home button:hover { border-left-color: var(--gold); background: linear-gradient(90deg, rgba(214,169,74,.22), rgba(214,169,74,0)); }
+      #difficulty-control {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        width: min(420px, 90vw);
+        min-height: 46px;
+        padding: 0 14px;
+        border: 1px solid rgba(233, 225, 209, .28);
+        background: rgba(10, 9, 11, .45);
+        color: var(--bone);
+        font-family: var(--mono);
+        font-size: 11px;
+        letter-spacing: .12em;
+        text-align: left;
+      }
+      #difficulty-control select {
+        min-height: 34px;
+        padding: 0 10px;
+        border: 1px solid rgba(233, 225, 209, .35);
+        border-radius: 0;
+        background: var(--ash);
+        color: var(--gold-hi);
+        font-family: var(--mono);
+        font-size: 12px;
+        letter-spacing: .08em;
+      }
       #home input {
         min-height: 46px;
         padding: 0 16px;
@@ -1434,6 +1461,8 @@
         top: calc(env(safe-area-inset-top, 0px) + 12px);
         left: 16px;
         z-index: 21;
+        width: max-content;
+        max-width: calc(100vw - 120px);
         min-height: 40px;
         margin: 0;
         padding: 0 14px;
@@ -1446,6 +1475,17 @@
         cursor: pointer;
       }
       #menu-back[hidden] { display: none; }
+      html body #menu button#menu-back {
+        width: max-content;
+        max-width: calc(100vw - 120px);
+        min-height: 40px;
+        padding: 0 14px;
+        font-family: var(--mono);
+        font-size: 11px;
+        font-weight: 500;
+        letter-spacing: .12em;
+        text-transform: none;
+      }
       #menu > * { flex-shrink: 0; }
       #menu > :first-child { margin-top: auto; }
       #menu > :last-child { margin-bottom: auto; }
@@ -1699,13 +1739,17 @@
       }
       html body #howbtn {
         height: 34px; padding: 0 14px;
+        width: max-content;
+        max-width: calc(100vw - 120px);
+        white-space: nowrap;
         border-radius: 0;
         border: 1px solid rgba(233, 225, 209, .28);
         background: rgba(10, 9, 11, .7);
         color: var(--bone);
         font-family: var(--mono); font-size: 10px; font-weight: 500; letter-spacing: .2em;
         backdrop-filter: none;
-        left: 12px;
+        left: auto;
+        right: 56px;
         top: calc(env(safe-area-inset-top, 0px) + 12px);
       }
       html body #howbtn:hover { border-color: var(--gold); color: var(--gold-hi); }
@@ -1722,6 +1766,19 @@
         .card b { font-size: 22px; }
         .card small { font-size: 9px; }
         .hero-info-button { top: 14px; right: 14px; }
+        html body #howbtn {
+          right: 50px;
+          max-width: calc(100vw - 110px);
+          padding: 0 8px;
+          font-size: 9px;
+          letter-spacing: .08em;
+        }
+        html body #menu button#menu-back {
+          width: max-content;
+          max-width: calc(100vw - 110px);
+          padding: 0 8px;
+          font-size: 9px;
+        }
         #hero-help-controls { grid-template-columns: 1fr; }
         .fighter-preview { transform: scale(.68); transform-origin: top center; height: 104px; margin-bottom: 6px; }
         html body #howp h2 { font-size: 40px; }
@@ -1762,6 +1819,14 @@
       <h2>FALLEN</h2>
       <p>Heaven emptied. The heroes did not come to save you.</p>
       <div class="hlabel">LOCAL</div>
+      <label id="difficulty-control" for="bot-difficulty">
+        <span>COMPUTER DIFFICULTY</span>
+        <select id="bot-difficulty" aria-label="Computer opponent difficulty">
+          <option value="easy">EASY</option>
+          <option value="normal" selected>NORMAL</option>
+          <option value="hard">HARD</option>
+        </select>
+      </label>
       <button id="solo-game">LOCAL VS COMPUTER</button>
       <button id="local-two-player">LOCAL 2 PLAYERS · ONE LAPTOP</button>
       <div class="hlabel">ONLINE</div>
@@ -9437,10 +9502,20 @@ float lum=dot(c1,vec3(.299,.587,.114));c1=mix(vec3(lum),c1,satA)*briA;diffuseCol
         bi = {},
         botLastAction = "",
         botRepeat = 0;
+      const BOT_LEVELS = {
+        easy: { delay: 1.55, defense: 0.34, mobility: 0.08, ranged: 0.35, special: 0.08 },
+        normal: { delay: 1, defense: 0.62, mobility: 0.14, ranged: 0.62, special: 0.18 },
+        hard: { delay: 0.65, defense: 0.88, mobility: 0.26, ranged: 0.82, special: 0.32 },
+      };
+      let botDifficulty = $("bot-difficulty").value;
+      $("bot-difficulty").addEventListener("change", (event) => {
+        botDifficulty = event.currentTarget.value;
+      });
       function botThink() {
         bi = {};
+        const level = BOT_LEVELS[botDifficulty] || BOT_LEVELS.normal;
         if (B.down || B.hit > 0 || B.atk) {
-          bt = 6;
+          bt = Math.max(1, Math.round(6 * level.delay));
           return;
         }
         const dx = P.x - B.x,
@@ -9459,22 +9534,25 @@ float lum=dot(c1,vec3(.299,.587,.114));c1=mix(vec3(lum),c1,satA)*briA;diffuseCol
           }
           botLastAction = Object.keys(action)[0] || "idle";
           bi = action;
-          bt = min + Math.random() * (max - min);
+          bt = Math.max(
+            1,
+            Math.round((min + Math.random() * (max - min)) * level.delay),
+          );
         };
-        if (P.atk && d < 1.55 && Math.random() < 0.62) {
+        if (P.atk && d < 1.55 && Math.random() < level.defense) {
           choose({ l: 1 }, 8, 14);
           return;
         }
-        if (B.cfg.mob && !(B.mobCd > 0) && d > 1.8 && r < 0.14) {
+        if (B.cfg.mob && !(B.mobCd > 0) && d > 1.8 && r < level.mobility) {
           choose({ i: 1 }, 14, 22);
           return;
         }
         if (d > 2.6) {
-          if (B.lcd <= 0 && r < 0.62) choose({ u: 1 }, 12, 20);
+          if (B.lcd <= 0 && r < level.ranged) choose({ u: 1 }, 12, 20);
           else if (d > 4 && r < 0.25) choose({ w: 1 }, 10, 16);
           else choose({ [toward]: 1 }, 10, 18);
         } else if (d > 1.25) {
-          if (B.sp >= 50 && r < 0.18) choose({ e: 1 }, 12, 18);
+          if (B.sp >= 50 && r < level.special) choose({ e: 1 }, 12, 18);
           else if (r < 0.78) choose({ [toward]: 1 }, 9, 15);
           else if (r < 0.9) choose({ w: 1 }, 8, 12);
           else choose({ l: 1 }, 8, 13);
@@ -11897,7 +11975,7 @@ float lum=dot(c1,vec3(.299,.587,.114));c1=mix(vec3(lum),c1,satA)*briA;diffuseCol
       }
       // ===== how to play =====
       const howSt = document.createElement("style");
-      howSt.textContent = `#howto{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(0,0,0,.86);z-index:60}#howp{width:min(560px,96vw);max-height:92vh;overflow-y:auto;padding:22px;border:1px solid rgba(224,180,58,.65);border-radius:14px;background:#10121d;box-shadow:0 12px 50px #000;text-align:left;user-select:text}#howp h2{margin:0 0 8px;color:#e0b43a;letter-spacing:.1em}#howp p{margin:6px 0 12px;color:#c4c7d6;font-size:14px;line-height:1.5}#howp .hg{display:grid;grid-template-columns:96px 1fr;gap:6px 12px;font-size:13px}#howp .hg b{color:#fff;background:#1d2030;border-radius:6px;padding:3px 8px;text-align:center}#howp .hg span{color:#c4c7d6;align-self:center}#howp button{margin-top:16px;width:100%;min-height:44px;border:1px solid #e0b43a;border-radius:8px;background:#171824;color:#e0b43a;font-weight:800;letter-spacing:.1em;cursor:pointer}#howbtn{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:10px;z-index:45;height:34px;padding:0 12px;border-radius:17px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.5);color:#fff;font-size:12px;font-weight:700;letter-spacing:.06em;backdrop-filter:blur(6px)}.portrait{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:6px;margin:0 0 8px;box-shadow:0 8px 18px rgba(0,0,0,.5)}`;
+      howSt.textContent = `#howto{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(0,0,0,.86);z-index:60}#howp{width:min(560px,96vw);max-height:92vh;overflow-y:auto;padding:22px;border:1px solid rgba(224,180,58,.65);border-radius:14px;background:#10121d;box-shadow:0 12px 50px #000;text-align:left;user-select:text}#howp h2{margin:0 0 8px;color:#e0b43a;letter-spacing:.1em}#howp p{margin:6px 0 12px;color:#c4c7d6;font-size:14px;line-height:1.5}#howp .hg{display:grid;grid-template-columns:96px 1fr;gap:6px 12px;font-size:13px}#howp .hg b{color:#fff;background:#1d2030;border-radius:6px;padding:3px 8px;text-align:center}#howp .hg span{color:#c4c7d6;align-self:center}#howp button{margin-top:16px;width:100%;min-height:44px;border:1px solid #e0b43a;border-radius:8px;background:#171824;color:#e0b43a;font-weight:800;letter-spacing:.1em;cursor:pointer}#howbtn{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:56px;left:auto;width:max-content;max-width:calc(100vw - 120px);white-space:nowrap;z-index:45;height:34px;padding:0 12px;border-radius:17px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.5);color:#fff;font-size:12px;font-weight:700;letter-spacing:.06em;backdrop-filter:blur(6px)}.portrait{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:6px;margin:0 0 8px;box-shadow:0 8px 18px rgba(0,0,0,.5)}`;
       document.head.appendChild(howSt);
       const howEl = document.createElement("div");
       howEl.id = "howto";

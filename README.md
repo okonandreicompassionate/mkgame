@@ -14,7 +14,8 @@ use the laptop's Wi-Fi IPv4 address (for example, `http://192.168.1.25:3000`).
 
 ## Play on one laptop
 
-- **Local vs computer:** choose **LOCAL VS COMPUTER**. Player 1 uses WASD and
+- **Local vs computer:** choose Easy, Normal, or Hard under **COMPUTER
+  DIFFICULTY** before selecting **LOCAL VS COMPUTER**. Player 1 uses WASD and
   J/K/U/E/O/R/I; the computer controls Player 2.
 - **Two players:** choose **LOCAL 2 PLAYERS · ONE LAPTOP**. Player 1 uses
   WASD and J/K/U/E/O/R/I. Player 2 uses the arrow keys and 1-7 for those
