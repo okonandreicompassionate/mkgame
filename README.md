@@ -89,8 +89,11 @@ the 3D game.
 The game pages load `homelander.glb` as a separate asset rather than embedding
 the model in the HTML, keeping initial page downloads small.
 
-The roster contains Homelander, Superman, and Omni-Man. Superman uses
-`superman.glb`; Omni-Man uses the rigged `omniman.glb` asset and supports flight.
+Power ratings are shown on the fighter cards: Superman and Omni-Man are 5/5,
+Homelander is 4/5, and Iron Man and Dr. Doom are 3/5. The APEX fighters have
+stronger offense and signature abilities; the ELITE fighters retain ranged and
+defensive strengths. Superman uses `superman.glb`; Omni-Man uses the rigged
+`omniman.glb` asset and supports flight.
 
 ## Assets and licences
 

@@ -1497,6 +1497,12 @@
         text-transform: uppercase;
         color: var(--mute);
       }
+      .power-rating {
+        margin-top: 6px;
+        color: var(--gold-hi) !important;
+        font-size: 9px !important;
+        letter-spacing: .14em;
+      }
       #mt {
         margin: 0;
         font-size: clamp(36px, 6vw, 72px);
@@ -5373,10 +5379,26 @@
         id: "homelander",
         glb: "homelander",
         name: "HOMELANDER",
-        info: "Flight · Heat vision · Black Noir Special",
+        info: "APEX · Flight · Heat vision · Black Noir Special",
         fly: 1,
         airSpeed: 1.65,
         downLaser: true,
+        powerTier: "APEX",
+        powerRating: 4,
+        damageMul: 1.16,
+        passive: "Aerial Dominance: deals 16% more damage.",
+        sAtk: {
+          dur: 50,
+          s: 8,
+          e: 34,
+          dmg: 6.5,
+          range: 1.35,
+          kb: 0.08,
+          hits: 5,
+          hitGap: 5,
+          dash: 0.08,
+          alternatingPunches: true,
+        },
         suit: 0x1b3d8f,
         suit2: 0x10265c,
         skin: 0xe7b99b,
@@ -5439,8 +5461,23 @@
         id: "omni",
         glb: "omni",
         name: "OMNI-MAN",
-        info: "Brutal strength · Flight · Overlord Slam",
+        info: "APEX · Brutal strength · Flight · Overlord Slam",
         fly: 1,
+        powerTier: "APEX",
+        powerRating: 5,
+        damageMul: 1.18,
+        bulk: 1.15,
+        passive: "Viltrumite Power: deals 18% more damage and resists knockback.",
+        sAtk: {
+          dur: 56,
+          s: 15,
+          e: 33,
+          dmg: 25,
+          range: 1.75,
+          kb: 0.38,
+          up: 0.14,
+          dash: 0.03,
+        },
         capeM: true,
         suit: 0xeeeeee,
         suit2: 0xc8c8c8,
@@ -5561,7 +5598,7 @@
       OM.lAtk = { dur: 40, s: 8, e: 26, dmg: 14, kb: 0.2 };
       OM.lUp = 0.11;
       OM.laserName = "VILTRUMITE CHARGE";
-      OM.info = "Brutal strength · Flight · Viltrumite Charge";
+      OM.info = "APEX · Brutal strength · Flight · Overlord Slam";
       OM.sAtk = {
         dur: 48,
         s: 12,
@@ -5788,10 +5825,13 @@
         id: "superman",
         glb: "superman",
         name: "SUPERMAN",
-        info: "Man of Steel · Flight · Heat vision · Solar regen",
+        info: "APEX · Flight · Heat vision · Solar regen",
         fly: 1,
         airSpeed: 1.7,
         downLaser: true,
+        powerTier: "APEX",
+        powerRating: 5,
+        damageMul: 1.2,
         bulk: 1.05,
         regen: 0.5,
         suit: 0x1560d6,
@@ -5808,7 +5848,7 @@
         acc: 0xff3322,
         special: "SOLAR FLARE BARRAGE",
         laserName: "HEAT VISION",
-        passive: "Solar Regen: slowly heals during the fight.",
+        passive: "Solar Regen: slowly heals during the fight; deals 20% more damage.",
         sAtk: {
           dur: 50,
           s: 9,
@@ -5908,7 +5948,9 @@
         id: "doom",
         glb: "doom",
         name: "DR. DOOM",
-        info: "Sorcerer-scientist · Doom bolts · Armored will · Doomstrike",
+        info: "ELITE · Sorcerer-scientist · Doom bolts · Armored will · Doomstrike",
+        powerTier: "ELITE",
+        powerRating: 3,
         airSpeed: 1.2,
         bulk: 1.08,
         armor: 0.92,
@@ -5935,7 +5977,9 @@
         id: "ironman",
         glb: "ironman",
         name: "IRON MAN",
-        info: "Flight · Repulsor volley · Armor plating · Unibeam",
+        info: "ELITE · Flight · Repulsor volley · Armor plating · Unibeam",
+        powerTier: "ELITE",
+        powerRating: 3,
         fly: 1,
         airSpeed: 1.5,
         bulk: 1.05,
@@ -8395,7 +8439,7 @@ float lum=dot(c1,vec3(.299,.587,.114));c1=mix(vec3(lum),c1,satA)*briA;diffuseCol
         ${PORT[i] ? '<img class="portrait" alt="" src="' + PORT[i] + '">' : ""}<div class="fighter-preview ${cls}" style="${PORT[i] ? "display:none" : ""}">
           <i class="preview-cape"></i><i class="preview-arm-l"></i><i class="preview-arm-r"></i>
           <i class="preview-leg-l"></i><i class="preview-leg-r"></i><i class="preview-body"></i><i class="preview-head"></i>
-        </div><b>${x.name}</b><small>${x.info}</small></div>`;
+        </div><b>${x.name}</b><small>${x.info}</small><small class="power-rating">POWER ${x.powerRating}/5 · ${x.powerTier}</small></div>`;
                 })
                 .join("");
         $("room-badge").textContent = networkRole
@@ -8509,7 +8553,16 @@ float lum=dot(c1,vec3(.299,.587,.114));c1=mix(vec3(lum),c1,satA)*briA;diffuseCol
       function openHeroHelp(hero) {
         $("hero-help-title").textContent = hero.name;
         $("hero-help-summary").textContent = hero.info;
-        const powers = [
+        const powers = [];
+        if (hero.powerRating)
+          powers.push(
+            "Power rating: " +
+              hero.powerRating +
+              "/5 (" +
+              hero.powerTier +
+              ").",
+          );
+        powers.push(
           "Hero power (U): " +
             hero.laserName +
             (hero.lDash
@@ -8532,7 +8585,7 @@ float lum=dot(c1,vec3(.299,.587,.114));c1=mix(vec3(lum),c1,satA)*briA;diffuseCol
                 Math.round((hero.mob.cd / 60) * 10) / 10 +
                 "s)"
               : "Flight: unavailable for this fighter.",
-        ];
+        );
         if (hero.sAtk && hero.sAtk.hits && hero.id !== "atrain")
           powers.push(
             "Multi-hit special: up to " + hero.sAtk.hits + " strikes.",
@@ -12389,6 +12442,7 @@ float lum=dot(c1,vec3(.299,.587,.114));c1=mix(vec3(lum),c1,satA)*briA;diffuseCol
           return;
         }
         if (a.cfg.rage) dmg *= 1 + (1 - a.hp / MAX_HEALTH) * a.cfg.rage;
+        dmg *= a.cfg.damageMul || 1;
         const ctr = !!(
           d.atk &&
           d.atk.type !== "l" &&
