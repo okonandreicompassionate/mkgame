@@ -6693,7 +6693,7 @@ float lum=dot(c1,vec3(.299,.587,.114));c1=mix(vec3(lum),c1,satA)*briA;diffuseCol
          The Mixamo clips are retargeted automatically at load (any bone naming: Mixamo, Biped, Blender, UE...). */
       const CHAR_MODELS = (window.CHAR_MODELS = {
         homelander: {
-          url: "homelander-optimized.glb",
+          url: "homelander.glb",
           height: 1.95,
           portrait: "rigged",
         },
@@ -8740,10 +8740,8 @@ float lum=dot(c1,vec3(.299,.587,.114));c1=mix(vec3(lum),c1,satA)*briA;diffuseCol
         }
         P = mk(-1.6, 1, build(ROS[pick]), ROS[pick]);
         B = mk(1.6, -1, build(ROS[opp]), ROS[opp]);
-        if (mStep > 0) {
-          loadCharacterModel(ROS[pick].glb || "homelander");
-          loadCharacterModel(ROS[opp].glb || "homelander");
-        }
+        loadCharacterModel(ROS[pick].glb || "homelander");
+        loadCharacterModel(ROS[opp].glb || "homelander");
         attachCharacterModel(P);
         attachCharacterModel(B);
         $("n1").textContent =

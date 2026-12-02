@@ -85,8 +85,8 @@ effects.
 The separate `/controller` page is intentionally lightweight and does not load
 the 3D game.
 
-The game pages load the optimized Homelander GLB as a separate asset rather
-than embedding the full model in the HTML, keeping initial page downloads small.
+The game pages load `homelander.glb` as a separate asset rather than embedding
+the model in the HTML, keeping initial page downloads small.
 
 The roster contains Homelander, Superman, and Omni-Man. Superman uses
 `superman.glb`; Omni-Man uses the rigged `omniman.glb` asset and supports flight.
