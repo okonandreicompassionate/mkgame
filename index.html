@@ -11656,21 +11656,49 @@ float lum=dot(c1,vec3(.299,.587,.114));c1=mix(vec3(lum),c1,satA)*briA;diffuseCol
         if (
           networkRole === "host" &&
           networkMode === "laptop-duo" &&
-          frame % 2 === 0
-        ) netSend({ type: "snapshot", snapshot: createGameSnapshot() });
+          (state === "match" ? !finalMatchSnapshotSent : frame % 2 === 0)
+        ) {
+          netSend({ type: "snapshot", snapshot: createGameSnapshot() });
+          if (state === "match") finalMatchSnapshotSent = true;
+        } else if (state !== "match") {
+          finalMatchSnapshotSent = false;
+        }
       }
       let lastT = 0,
         accT = 0,
         nT = 0,
         simAcc = 0,
-        howSeen = false;
+        howSeen = false,
+        lastMatchRender = 0,
+        finalMatchSnapshotSent = false;
+      function renderScene() {
+        if (composer && gradePass && postEnabled) {
+          const u = gradePass.uniforms;
+          u.aberr.value = Math.min(0.6, shake * 1.5 + hs * 0.03);
+          u.vig.value = 0.34 + Math.min(0.22, shake * 0.3);
+          u.flash.value = flv;
+          u.tint.value.set(1, 0.92, 0.85);
+          composer.render();
+        } else R.render(S, cam);
+      }
       function loop(t) {
         requestAnimationFrame(loop);
         if (document.hidden || $("home").style.display !== "none") {
           lastT = t === undefined ? performance.now() : t;
           accT = nT = simAcc = 0;
+          lastMatchRender = 0;
           return;
         }
+        if (state === "match") {
+          const now = t === undefined ? performance.now() : t;
+          if (networkRole === "guest") applyGuestSnapshotFrame();
+          if (now - lastMatchRender < 100) return;
+          lastMatchRender = now;
+          hud();
+          renderScene();
+          return;
+        }
+        lastMatchRender = 0;
         if (t !== undefined) {
           const dt = t - lastT;
           lastT = t;
@@ -11712,14 +11740,7 @@ float lum=dot(c1,vec3(.299,.587,.114));c1=mix(vec3(lum),c1,satA)*briA;diffuseCol
           n++;
         }
         if (!n) return;
-        if (composer && gradePass && postEnabled) {
-          const u = gradePass.uniforms;
-          u.aberr.value = Math.min(0.6, shake * 1.5 + hs * 0.03);
-          u.vig.value = 0.34 + Math.min(0.22, shake * 0.3);
-          u.flash.value = flv;
-          u.tint.value.set(1, 0.92, 0.85);
-          composer.render();
-        } else R.render(S, cam);
+        renderScene();
       }
 
       // ===== real 3D portraits for the select screen =====
